@@ -210,3 +210,4 @@ const MeetingService = {
     deleteConsecutiveMeetings,
     deleteMeeting
 }
+export default MeetingService;
