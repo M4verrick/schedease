@@ -22,7 +22,7 @@ import { UserTeamIdProvider } from "./UserTeamIdContext";
 const Stack = createStackNavigator();
 
 export default function App() {
-  registerNNPushToken(20328, "REMOVED");
+  registerNNPushToken(20396, "REMOVED");
   return (
     <UserTeamIdProvider>
       <MeetingIdProvider>

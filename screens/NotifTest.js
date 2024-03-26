@@ -8,7 +8,7 @@ const sendNotificationToUsers = (userIds, team) => {
     axios
       .post(`https://app.nativenotify.com/api/indie/notification`, {
         subID: userId, // Use the current userId in the iteration
-        appId: 20328,
+        appId: 20396,
         appToken: "REMOVED",
         title: "Rescheduled meeting",
         message: `Meeting for ${team} has been rescheduled.`,
