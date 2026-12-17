@@ -1,0 +1,66 @@
+name: schedease
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: schedease
+      POSTGRES_USER: schedease
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-schedease}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./backend/db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "schedease"]
+      interval: 2s
+      retries: 30
+    mem_limit: 256m
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/schedease
+      DATABASE_PASSWORD: ${DB_PASSWORD:-schedease}
+      CORS_ORIGINS: http://localhost:8091,http://127.0.0.1:8091
+      SEED_DEMO: ${SEED_DEMO:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        EXPO_PUBLIC_API_URL: http://localhost:8090
+    ports:
+      - "127.0.0.1:8091:80"
+    mem_limit: 64m
+
+  # Back-end test suite: docker compose run --rm test
+  test:
+    profiles: [test]
+    image: maven:3-eclipse-temurin-25
+    working_dir: /src
+    command: mvn -B --no-transfer-progress test
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/schedease_test
+      DATABASE_PASSWORD: ${DB_PASSWORD:-schedease}
+      MAVEN_OPTS: -Xmx256m
+    volumes:
+      - ./backend:/src
+      - m2-cache:/root/.m2
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 900m
+
+volumes:
+  db-data:
+  m2-cache:

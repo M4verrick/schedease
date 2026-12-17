@@ -1,122 +1,41 @@
 import React, { useState } from "react";
-import { useNavigation } from "@react-navigation/native";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
-import Service from "../service";
+import { Text } from "react-native";
+import { api } from "../src/api";
+import { deviceTimeZone } from "../src/format";
+import { Button, ErrorBanner, Field, Screen, Title, styles } from "../src/ui";
+import { useSession } from "../src/session";
 
-const SignUpScreen = () => {
-  const navigation = useNavigation();
-  const [username, setUsername] = useState("");
+export default function SignUpScreen() {
+  const { signIn } = useSession();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const timeZone = deviceTimeZone();
 
-  const handleSignUp = () => {
-    Service.signUp(username, email, password)
-      .then((data) => {
-        // Assuming 'data' is the resolved value from the signUp Promise
-        // and it contains a serializable 'userid'.
-        // Make sure 'data' contains serializable values only.
-        navigation.navigate("GoogleCalendar", { userid: data.userid });
-      })
-      .catch((error) => {
-        console.error("Sign up error:", error);
-        Alert.alert("Sign Up Failed", "Unable to sign up. Please try again.");
-      });
-  };
+  async function create() {
+    setError(null);
+    if (!name.trim() || !email.trim()) return setError("Enter your name and email.");
+    if (password.length < 8) return setError("Use at least 8 characters for your password.");
+    setBusy(true);
+    try {
+      await signIn(await api("/auth/signup", { method: "POST", body: { name: name.trim(), email: email.trim(), password, timeZone } }));
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <Text style={styles.logo}>Sign Up</Text>
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Username</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your username"
-          onChangeText={setUsername}
-          value={username}
-        />
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your email"
-          onChangeText={setEmail}
-          value={email}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your password"
-          onChangeText={setPassword}
-          value={password}
-          secureTextEntry
-        />
-      </View>
-      <TouchableOpacity
-        style={styles.loginButton}
-        onPress={() => handleSignUp(username, email, password)}
-      >
-        <Text style={styles.loginButtonText}>Sign Up</Text>
-      </TouchableOpacity>
-    </KeyboardAvoidingView>
+    <Screen>
+      <Title sub="Your teammates see your name, never your calendar entries.">Create your account</Title>
+      <ErrorBanner message={error} />
+      <Field label="Name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="At least 8 characters." onSubmitEditing={create} />
+      <Text style={[styles.muted, { marginBottom: 8 }]}>Time zone: {timeZone}</Text>
+      <Button title="Create account" onPress={create} busy={busy} />
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  logo: {
-    marginBottom: 30,
-    fontWeight: "bold",
-    fontSize: 50,
-    color: "black",
-  },
-  inputContainer: {
-    width: "80%",
-  },
-  label: {
-    alignSelf: "flex-start",
-    marginLeft: 40, // Adjust the value to match the margin of the LoginScreen
-    color: "black", // Use the color from your LoginScreen
-    fontWeight: "bold", // Use the font weight from your LoginScreen
-    marginBottom: 5, // Adjust spacing if needed
-  },
-  input: {
-    height: 50,
-    borderColor: "black",
-    borderWidth: 1,
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    marginVertical: 10,
-  },
-  loginButton: {
-    backgroundColor: "black",
-    paddingVertical: 10,
-    paddingHorizontal: 40,
-    borderRadius: 25,
-    marginVertical: 10,
-  },
-  loginButtonText: {
-    color: "white",
-    fontSize: 18,
-  },
-});
-
-export default SignUpScreen;
+}

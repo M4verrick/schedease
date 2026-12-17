@@ -1,152 +1,58 @@
 import React, { useState } from "react";
-import {
-  StyleSheet,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  SafeAreaView,
-} from "react-native";
-import Service from "../service";
-import { useMeetingIdContext } from "../MeetingIdContext";
-import { useUserTeamIdContext } from "../UserTeamIdContext";
-import { useUserIdContext } from "../UserIdContext";
+import { Image, Pressable, Text, View } from "react-native";
+import { api } from "../src/api";
+import { Button, ErrorBanner, Field, Screen, styles } from "../src/ui";
+import { useSession } from "../src/session";
 
-const LoginScreen = ({ navigation }) => {
+export default function LoginScreen({ navigation }) {
+  const { signIn, invite } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { addMeetingIds } = useMeetingIdContext();
-  const { addUserTeamId } = useUserTeamIdContext();
-  const { addUserId } = useUserIdContext();
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleLoginPress = async () => {
+  async function logIn() {
+    setError(null);
+    if (!email.trim() || !password) return setError("Enter your email and password.");
+    setBusy(true);
     try {
-      const user = await Service.login(email, password);
-      if (user) {
-        console.log("Login Successful", user);
-        addMeetingIds([...user.userMeetingIds]);
-        addUserTeamId([...user.teamIds]);
-        addUserId(user.id);
-        console.log("USER ID: " + user.id);
-        navigation.navigate("HomePage", { userId: user.id }); // Navigate to the next screen
-      } else {
-        // If the user entity is not returned, treat it as a failed login
-        Alert.alert(
-          "Login Failed",
-          "The email or password you entered is incorrect."
-        );
-      }
-    } catch (error) {
-      Alert.alert(
-        "Login Error",
-        "There was a problem logging in. Please try again."
-      );
+      await signIn(await api("/auth/login", { method: "POST", body: { email: email.trim(), password } }));
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
     }
-  };
-
-  const handleForgotPasswordPress = () => {
-    // TODO: Navigate to your Forgot Password Screen
-    console.log("Forgot Password pressed");
-  };
-
-  const handleSignUpPress = () => {
-    navigation.navigate("SignUp");
-  };
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.logoContainer}>
-        <Image source={require("../assets/Logo.png")} style={styles.logo} />
-      </View>
-      <View style={styles.inputContainer}>
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          onChangeText={setEmail}
-          value={email}
-          placeholder="Enter your email"
-          keyboardType="email-address"
-          autoCapitalize="none"
+    <Screen>
+      <View style={{ alignItems: "center", marginTop: 48, marginBottom: 12 }}>
+        <Image
+          source={require("../assets/Logo.png")}
+          style={{ width: 260, height: 78 }}
+          resizeMode="contain"
+          accessibilityLabel="Schedule Ease"
         />
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          onChangeText={setPassword}
-          value={password}
-          placeholder="Enter your password"
-          secureTextEntry
-        />
-      </View>
-      <TouchableOpacity
-        style={styles.loginButton}
-        onPress={() => handleLoginPress(email, password)}
-      >
-        <Text style={styles.loginButtonText}>Login</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={handleForgotPasswordPress}>
-        <Text style={styles.forgotPassword}>Forgot Password?</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={handleSignUpPress}>
-        <Text style={styles.signUp}>
-          Don’t have an account? Sign up{" "}
-          <Text style={styles.signUpHere}>HERE</Text>
+        <Text style={[styles.sub, { textAlign: "center", marginBottom: 28 }]}>
+          Find a time your whole project group can make.
         </Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+      </View>
+      {invite ? (
+        <Text style={[styles.body, { marginBottom: 16 }]}>You have a team invite. Log in or create an account to join.</Text>
+      ) : null}
+      <ErrorBanner message={error} />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={logIn} />
+      <Button title="Log in" onPress={logIn} busy={busy} />
+      <Pressable onPress={() => navigation.navigate("SignUp")} accessibilityRole="link" style={{ alignSelf: "center", padding: 14 }}>
+        <Text style={styles.body}>
+          New here? <Text style={styles.link}>Create an account</Text>
+        </Text>
+      </Pressable>
+      {process.env.EXPO_PUBLIC_SHOW_DEMO_LOGIN === "true" ? (
+        <Text style={[styles.muted, { textAlign: "center", marginTop: 12 }]}>
+          Demo account: ava@example.test / schedease-demo
+        </Text>
+      ) : null}
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  logoContainer: {
-    marginBottom: 30,
-  },
-  logo: {
-    height: 100, // Adjust based on your logo's aspect ratio
-    resizeMode: "contain", // or 'cover', depending on your preference
-  },
-  inputContainer: {
-    width: "80%",
-  },
-  label: {
-    fontWeight: "bold",
-  },
-  input: {
-    height: 50,
-    borderColor: "black",
-    borderWidth: 1,
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    marginVertical: 10,
-  },
-  loginButton: {
-    backgroundColor: "black",
-    paddingVertical: 10,
-    paddingHorizontal: 40,
-    borderRadius: 25,
-    marginVertical: 10,
-  },
-  loginButtonText: {
-    color: "white",
-    fontSize: 18,
-  },
-  forgotPassword: {
-    color: "blue",
-    marginVertical: 10,
-  },
-  signUp: {
-    textAlign: "center",
-    marginTop: 10,
-  },
-  signUpHere: {
-    textDecorationLine: "underline",
-  },
-});
-
-export default LoginScreen;
+}

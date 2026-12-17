@@ -33,3 +33,9 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# local configuration
+.env
+
+# back end build output
+backend/target/

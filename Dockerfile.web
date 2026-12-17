@@ -1,0 +1,12 @@
+# Builds the Expo app for the web and serves the static files.
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+ARG EXPO_PUBLIC_API_URL=http://localhost:8090
+ARG EXPO_PUBLIC_SHOW_DEMO_LOGIN=true
+RUN npx expo export --platform web
+
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
